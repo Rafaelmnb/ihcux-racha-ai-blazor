@@ -1,0 +1,240 @@
+@* Pages/Dashboard.razor *@
+@page "/dashboard"
+@using RachaAiBlazor.Models
+
+<PageTitle>RachaAí | Dashboard</PageTitle>
+
+<div class="dashboard-wrapper">
+
+    @* ── Cabeçalho ── *@
+    <div class="dashboard-header row align-items-center mb-4">
+        <div class="col">
+            <h2 class="saudacao">Olá, Rafael! 🔥</h2>
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-fab" @onclick="NovoGasto">
+                + Novo Gasto
+            </button>
+        </div>
+    </div>
+
+    @* ── Cards de Resumo ── *@
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-md-4">
+            <div class="stat-card stat-saldo">
+                <span class="stat-label">Saldo Geral</span>
+                <span class="stat-valor">@SaldoGeral.ToString("C", ptBR)</span>
+            </div>
+        </div>
+        <div class="col-6 col-md-4">
+            <div class="stat-card stat-receber">
+                <span class="stat-label">A Receber</span>
+                <span class="stat-valor">@TotalReceber.ToString("C", ptBR)</span>
+            </div>
+        </div>
+        <div class="col-6 col-md-4">
+            <div class="stat-card stat-pagar">
+                <span class="stat-label">A Pagar</span>
+                <span class="stat-valor">@TotalPagar.ToString("C", ptBR)</span>
+            </div>
+        </div>
+    </div>
+
+    @* ── Busca ── *@
+    <div class="busca-wrapper mb-3">
+        <span class="busca-icon">🔍</span>
+        <input class="busca-input"
+               type="text"
+               placeholder="Buscar grupo ou categoria..."
+               @bind-value="TermoBusca"
+               @bind-value:event="oninput" />
+    </div>
+
+    @* ── Lista de Grupos ── *@
+    <p class="secao-titulo">SEUS GRUPOS ATIVOS</p>
+
+    @if (GruposFiltrados.Any())
+    {
+        @foreach (var grupo in GruposFiltrados)
+        {
+            <GrupoCard Grupo="grupo" />
+        }
+    }
+    else
+    {
+        <div class="empty-state">
+            <span class="empty-icon">😕</span>
+            <p>Você ainda não participa de nenhum grupo.<br />
+               <strong>Que tal criar um?</strong></p>
+            <button class="btn btn-outline-primary mt-2" @onclick="NovoGasto">
+                Criar Grupo
+            </button>
+        </div>
+    }
+
+</div>
+
+@* ── FAB fixo (mobile) ── *@
+<button class="fab-fixed btn btn-fab" @onclick="NovoGasto" title="Adicionar Novo Gasto">
+    +
+</button>
+
+@code {
+    private static readonly System.Globalization.CultureInfo ptBR =
+        new System.Globalization.CultureInfo("pt-BR");
+
+    private string _termoBusca = string.Empty;
+    private string TermoBusca
+    {
+        get => _termoBusca;
+        set
+        {
+            _termoBusca = value;
+            // Filtragem reativa — StateHasChanged é chamado automaticamente pelo bind
+        }
+    }
+
+    private List<Grupo> Grupos { get; set; } = new()
+    {
+        new Grupo { Nome = "República Central",  Categoria = "Casa",   ValorPendente = 450.50m,  NoVermelho = true  },
+        new Grupo { Nome = "Churrasco de Domingo",Categoria = "Lazer",  ValorPendente = 85.00m,   NoVermelho = false },
+        new Grupo { Nome = "Viagem Floripa",      Categoria = "Viagem", ValorPendente = 1200.00m, NoVermelho = false },
+        new Grupo { Nome = "Netflix & Internet",  Categoria = "Contas", ValorPendente = 35.90m,   NoVermelho = true  },
+    };
+
+    private IEnumerable<Grupo> GruposFiltrados =>
+        string.IsNullOrWhiteSpace(TermoBusca)
+            ? Grupos
+            : Grupos.Where(g =>
+                g.Nome.Contains(TermoBusca, StringComparison.OrdinalIgnoreCase) ||
+                g.Categoria.Contains(TermoBusca, StringComparison.OrdinalIgnoreCase));
+
+    private decimal TotalReceber => Grupos.Where(g => !g.NoVermelho).Sum(g => g.ValorPendente);
+    private decimal TotalPagar   => Grupos.Where(g =>  g.NoVermelho).Sum(g => g.ValorPendente);
+    private decimal SaldoGeral   => TotalReceber - TotalPagar;
+
+    private void NovoGasto()
+    {
+        // Navegar para a página de novo gasto (implemente conforme seu projeto)
+        Console.WriteLine("Navegar para /novo-gasto");
+    }
+}
+
+<style>
+    /* ── Layout geral ── */
+    .dashboard-wrapper {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 1.5rem 1rem 5rem;
+        font-family: 'Segoe UI', system-ui, sans-serif;
+        color: #1a1d2e;
+    }
+
+    /* ── Saudação ── */
+    .saudacao {
+        font-size: 1.8rem;
+        font-weight: 800;
+        margin: 0;
+    }
+
+    /* ── Botão principal (FAB inline e fixo) ── */
+    .btn-fab {
+        background: #5b4cdb;
+        color: #fff;
+        border: none;
+        border-radius: 50px;
+        padding: 0.55rem 1.25rem;
+        font-weight: 600;
+        font-size: 0.9rem;
+        box-shadow: 0 4px 14px rgba(91, 76, 219, 0.4);
+        transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-fab:hover {
+        background: #4739c4;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 20px rgba(91, 76, 219, 0.5);
+    }
+    .btn-fab:active { transform: scale(0.97); }
+
+    /* FAB fixo no canto inferior direito (mobile) */
+    .fab-fixed {
+        position: fixed;
+        bottom: 1.5rem;
+        right: 1.5rem;
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        font-size: 1.6rem;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 999;
+    }
+    @@media (min-width: 768px) { .fab-fixed { display: none; } }
+
+    /* ── Stat cards ── */
+    .stat-card {
+        border-radius: 14px;
+        padding: 1.1rem 1.25rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+    }
+    .stat-label {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        opacity: 0.75;
+        font-weight: 600;
+    }
+    .stat-valor {
+        font-size: 1.5rem;
+        font-weight: 800;
+    }
+
+    .stat-saldo  { background: #5b4cdb; color: #fff; }
+    .stat-receber{ background: #eafaf1; color: #27ae60; }
+    .stat-pagar  { background: #fdf3f2; color: #e74c3c; }
+
+    /* ── Busca ── */
+    .busca-wrapper {
+        position: relative;
+    }
+    .busca-icon {
+        position: absolute;
+        left: 1rem;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 1rem;
+        pointer-events: none;
+    }
+    .busca-input {
+        width: 100%;
+        padding: 0.7rem 1rem 0.7rem 2.6rem;
+        border: 1.5px solid #e0e3ef;
+        border-radius: 10px;
+        font-size: 0.95rem;
+        background: #f7f8fc;
+        outline: none;
+        transition: border-color 0.2s;
+    }
+    .busca-input:focus { border-color: #5b4cdb; background: #fff; }
+
+    /* ── Título de seção ── */
+    .secao-titulo {
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        color: #8a8fa3;
+        margin-bottom: 0.75rem;
+    }
+
+    /* ── Empty state ── */
+    .empty-state {
+        text-align: center;
+        padding: 2.5rem 1rem;
+        color: #8a8fa3;
+    }
+    .empty-icon { font-size: 2.5rem; }
+</style>
